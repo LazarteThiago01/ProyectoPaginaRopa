@@ -35,4 +35,3 @@ PaginaRopa/
     ├── index.html        # Catálogo principal agrupado por marca
     ├── carrito.html        # Vista de productos en el carrito
     └── producto.html     # Detalle de cada prenda
-1. Clonar el repositorio
