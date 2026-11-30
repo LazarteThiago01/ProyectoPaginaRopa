@@ -7,15 +7,23 @@
         <section class="bloque-marca">
             <div class="marca-header">
                 <h2>{{ marca }}</h2>
-                <a href="#" class="btn-view-all">View all</a>
+                <a href="#marca-{{ marca|lower|replace(' ', '-') }}" class="btn-view-all">View<br>all</a>
             </div>
 
             <div class="fila-productos">
                 {% for prenda in prendas %}
                     <article class="card-producto">
-                        <span class="etiqueta-sale">{% if prenda.en_oferta %}Sale{% endif %}</span>
-                        <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}">
+                        <div class="imagen-wrap">
+                            {% if prenda.en_oferta %}
+                                <span class="etiqueta-sale">Sale</span>
+                            {% endif %}
+                            {% if prenda.imagen %}
+                                <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}">
+                            {% endif %}
+                        </div>
+
                         <h3 class="nombre-prenda">{{ prenda.nombre }}</h3>
+
                         <div class="precios">
                             <span class="precio-actual">${{ "%.2f"|format(prenda.precio) }}</span>
                             {% if prenda.precio_anterior %}
@@ -26,5 +34,7 @@
                 {% endfor %}
             </div>
         </section>
+    {% else %}
+        <p class="sin-productos">Todavía no hay productos cargados en el catálogo.</p>
     {% endfor %}
 {% endblock %}
