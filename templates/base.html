@@ -7,22 +7,34 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="{{ url_for('inicio') }}">Tienda de Ropa</a>
-            <ul>
+    <div class="announcement-bar">
+        <div class="announcement-track">
+            <span>NEW COLLECTION AVAILABLE NOW</span>
+            <span class="dot">•</span>
+            <span>SAME DAY SHIPPING FOR ALL ORDERS</span>
+            <span class="dot">•</span>
+            <span>NEW COLLECTION AVAILABLE NOW</span>
+            <span class="dot">•</span>
+            <span>SAME DAY SHIPPING FOR ALL ORDERS</span>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <nav class="main-nav-bar">
+            <a href="{{ url_for('inicio') }}" class="brand-logo">Tienda de Ropa</a>
+            <ul class="nav-links">
                 <li><a href="{{ url_for('inicio') }}">Inicio</a></li>
-                <li><a href="#">Catálogo</a></li>
-                <li><a href="#">Contacto</a></li>
+                <li><a href="#catalogo">Catálogo</a></li>
+                <li><a href="#contacto">Contacto</a></li>
             </ul>
         </nav>
     </header>
 
-    <main>
+    <main id="catalogo">
         {% block content %}{% endblock %}
     </main>
 
-    <footer>
+    <footer id="contacto">
         <p>&copy; 2026 Tienda de Ropa - Todos los derechos reservados</p>
     </footer>
 </body>
