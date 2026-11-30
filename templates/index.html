@@ -1,8 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Tienda de Ropa{% endblock %}
+{% block title %}Catálogo - Tienda de Ropa{% endblock %}
 
 {% block content %}
-    <h1>¡Hola! Esta es la tienda de ropa</h1>
-    <p>Acá después vamos a mostrar las prendas del catálogo.</p>
+    {% for marca, prendas in por_marca.items() %}
+        <section class="bloque-marca">
+            <div class="marca-header">
+                <h2>{{ marca }}</h2>
+                <a href="#" class="btn-view-all">View all</a>
+            </div>
+
+            <div class="fila-productos">
+                {% for prenda in prendas %}
+                    <article class="card-producto">
+                        <span class="etiqueta-sale">{% if prenda.en_oferta %}Sale{% endif %}</span>
+                        <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}">
+                        <h3 class="nombre-prenda">{{ prenda.nombre }}</h3>
+                        <div class="precios">
+                            <span class="precio-actual">${{ "%.2f"|format(prenda.precio) }}</span>
+                            {% if prenda.precio_anterior %}
+                                <span class="precio-anterior">${{ "%.2f"|format(prenda.precio_anterior) }}</span>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
 {% endblock %}
