@@ -9,14 +9,48 @@
     {% if carrito %}
         <div class="carrito-lista">
             {% for item in carrito %}
+                {% set precio_unit = item.precio|float %}
+                {% set cant = item.cantidad|int %}
                 <div class="carrito-item">
-                    <div>
-                        <strong>{{ item.nombre }}</strong>
-                        <p class="talle-prenda" style="text-align: left;">
-                            {{ item.marca }} · Talle: {{ item.talle }} · Cantidad: {{ item.cantidad }}
-                        </p>
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <img
+                            src="{{ url_for('static', filename='img/' + (item.imagen or 'essShort.webp')) }}"
+                            alt="{{ item.nombre }}"
+                            style="width: 64px; height: 64px; object-fit: contain; background: #f6f6f6; border-radius: 6px; padding: 4px;"
+                        >
+                        <div>
+                            <strong>{{ item.nombre }}</strong>
+                            <p class="talle-prenda" style="text-align: left; margin-bottom: 0;">
+                                {{ item.marca }} · Talle: {{ item.talle }} · Cantidad: {{ cant }}
+                            </p>
+                        </div>
                     </div>
-                    <span class="precio-actual">${{ "%.2f"|format(item.precio * item.cantidad) }}</span>
+
+                    <div class="carrito-acciones">
+                        <div class="cart-qty-box">
+                            <form action="{{ url_for('cambiar_cantidad_carrito', producto_id=item.id, accion='restar') }}" method="POST" class="cart-inline-form">
+                                <input type="hidden" name="talle" value="{{ item.talle }}">
+                                <input type="hidden" name="next" value="{{ url_for('ver_carrito') }}">
+                                <button type="submit" class="cart-qty-btn" aria-label="Restar cantidad">&minus;</button>
+                            </form>
+
+                            <span class="cart-qty-value">{{ cant }}</span>
+
+                            <form action="{{ url_for('cambiar_cantidad_carrito', producto_id=item.id, accion='sumar') }}" method="POST" class="cart-inline-form">
+                                <input type="hidden" name="talle" value="{{ item.talle }}">
+                                <input type="hidden" name="next" value="{{ url_for('ver_carrito') }}">
+                                <button type="submit" class="cart-qty-btn" aria-label="Sumar cantidad">&#43;</button>
+                            </form>
+                        </div>
+
+                        <span class="precio-actual">${{ "%.2f"|format(precio_unit * cant) }}</span>
+
+                        <form action="{{ url_for('eliminar_del_carrito', producto_id=item.id) }}" method="POST">
+                            <input type="hidden" name="talle" value="{{ item.talle }}">
+                            <input type="hidden" name="next" value="{{ url_for('ver_carrito') }}">
+                            <button type="submit" class="btn-eliminar">Eliminar</button>
+                        </form>
+                    </div>
                 </div>
             {% endfor %}
         </div>
