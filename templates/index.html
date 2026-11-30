@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Catálogo - Tienda de Ropa{% endblock %}
+{% block title %}Catálogo - {{ nombre_tienda|default('Burzaco Drops') }}{% endblock %}
 
 {% block content %}
     {% for marca, prendas in por_marca.items() %}
@@ -18,11 +18,15 @@
                                 <span class="etiqueta-sale">Sale</span>
                             {% endif %}
                             {% if prenda.imagen %}
-                                <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}" loading="lazy">
+                                <a href="{{ url_for('detalle_producto', producto_id=prenda.id) }}" class="link-producto">
+                                    <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}" loading="lazy">
+                                </a>
                             {% endif %}
                         </div>
 
-                        <h3 class="nombre-prenda">{{ prenda.nombre }}</h3>
+                        <h3 class="nombre-prenda">
+                            <a href="{{ url_for('detalle_producto', producto_id=prenda.id) }}">{{ prenda.nombre }}</a>
+                        </h3>
                         {% if prenda.talle %}
                             <p class="talle-prenda">Talle {{ prenda.talle }}</p>
                         {% endif %}

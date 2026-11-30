@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for, session
 from models import db, Producto
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -11,10 +11,18 @@ app = Flask(
 )
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tienda.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.secret_key = 'streetwear-secret-key'
 
 db.init_app(app)
 
-IMAGEN_POR_DEFECTO = 'shorts1.jpg'
+NOMBRE_TIENDA = 'Burzaco Drops'
+IMAGEN_POR_DEFECTO = 'essShort.webp'
+TALLES_LISTA = ['SMALL', 'MEDIUM', 'LARGE', 'XL']
+
+
+@app.context_processor
+def inyectar_tienda():
+    return {'nombre_tienda': NOMBRE_TIENDA}
 
 
 def cargar_y_sincronizar_productos():
@@ -30,56 +38,56 @@ def cargar_y_sincronizar_productos():
                 imagen='essShort.webp',
             ),
             Producto(
-                 marca='FEAR OF GOD ESSENTIALS',
-                 nombre='FOG Essentials Hoodie Beige',
-                 talle='S',
-                 precio=150.00,
-                 precio_anterior=250.00,
-                 en_oferta=True,
-                 imagen='essBuzo.webp',
-             ),
-             Producto(
-                 marca='FEAR OF GOD ESSENTIALS',
-                 nombre='FOG Essentials T-shirt Black',
-                 talle='S',
-                 precio=70.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='essRemera.webp',
-             ),           
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials Hoodie Beige',
+                talle='S',
+                precio=150.00,
+                precio_anterior=250.00,
+                en_oferta=True,
+                imagen='essBuzo.webp',
+            ),
             Producto(
-                 marca='FEAR OF GOD ESSENTIALS',
-                 nombre='FOG Essentials Hoodie Beige',
-                 talle='S',
-                 precio=150.00,
-                 precio_anterior=250.00,
-                 en_oferta=True,
-                 imagen='essBuzo2.webp',
-             ),            
-             Producto(
-                 marca='FEAR OF GOD ESSENTIALS',
-                 nombre='FOG Essentials Pants Grey',
-                 talle='M',
-                 precio=140.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='essPantsG.webp',
-             ),                         
-             Producto(
-                 marca='FEAR OF GOD ESSENTIALS',
-                 nombre='FOG Essentials Pants Black',
-                 talle='XL',
-                 precio=110.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='essPantsN2.webp',
-             ),                              
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials T-shirt Black',
+                talle='S',
+                precio=70.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='essRemera.webp',
+            ),
             Producto(
-                marca='FEAR OF GOD ESSENTIALS',  # Debe ser idéntico
-                nombre="FOG Essentials hoodie",
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials Hoodie Beige',
+                talle='S',
+                precio=150.00,
+                precio_anterior=250.00,
+                en_oferta=True,
+                imagen='essBuzo2.webp',
+            ),
+            Producto(
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials Pants Grey',
+                talle='M',
+                precio=140.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='essPantsG.webp',
+            ),
+            Producto(
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials Pants Black',
+                talle='XL',
+                precio=110.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='essPantsN2.webp',
+            ),
+            Producto(
+                marca='FEAR OF GOD ESSENTIALS',
+                nombre='FOG Essentials hoodie',
                 talle='L',
                 precio=160.00,
-                precio_anterior=None,  # Si no está en oferta
+                precio_anterior=None,
                 en_oferta=False,
                 imagen='essentialsNegro.webp',
             ),
@@ -100,7 +108,7 @@ def cargar_y_sincronizar_productos():
                 precio_anterior=None,
                 en_oferta=False,
                 imagen='jacketAmiri.webp',
-            ),            
+            ),
             Producto(
                 marca='AMIRI',
                 nombre='Amiri Pants Black',
@@ -109,7 +117,7 @@ def cargar_y_sincronizar_productos():
                 precio_anterior=None,
                 en_oferta=False,
                 imagen='pantsAmiri.webp',
-            ),        
+            ),
             Producto(
                 marca='AMIRI',
                 nombre='Amiri Tshirt Black',
@@ -118,7 +126,7 @@ def cargar_y_sincronizar_productos():
                 precio_anterior=405.00,
                 en_oferta=True,
                 imagen='tshirtAmiri.webp',
-            ),                
+            ),
             Producto(
                 marca='AMIRI',
                 nombre='Amiri hoodie Blue',
@@ -127,7 +135,7 @@ def cargar_y_sincronizar_productos():
                 precio_anterior=700.00,
                 en_oferta=True,
                 imagen='hoodie2Amiri.webp',
-            ),                
+            ),
             Producto(
                 marca='SP5DER',
                 nombre='SP5DER Hoodie Grey',
@@ -156,77 +164,77 @@ def cargar_y_sincronizar_productos():
                 imagen='sphoodie2.webp',
             ),
             Producto(
-                 marca='SP5DER',
-                 nombre='SP5DER Hoodie Brown',
-                 talle='M',
-                 precio=377.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='sphoodie3.webp',
-             ),    
+                marca='SP5DER',
+                nombre='SP5DER Hoodie Brown',
+                talle='M',
+                precio=377.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='sphoodie3.webp',
+            ),
             Producto(
-                 marca='SP5DER',
-                 nombre='SP5DER Tshirt Beige',
-                 talle='S',
-                 precio=129.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='sptshirt.webp',
-             ),   
+                marca='SP5DER',
+                nombre='SP5DER Tshirt Beige',
+                talle='S',
+                precio=129.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='sptshirt.webp',
+            ),
             Producto(
-                 marca='SP5DER',
-                 nombre='SP5DER Hoodie Black',
-                 talle='L',
-                 precio=422.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='sphoodie4.webp',
-             ),               
-                Producto(
-                 marca='CORTEIZ',
-                 nombre='CORTEIZ Hoodie Black',
-                 talle='M',
-                 precio=466.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='corteizhoodie.webp',
-             ),   
-                    Producto(
-                 marca='CORTEIZ',
-                 nombre='CORTEIZ Tshirt Black',
-                 talle='S',
-                 precio=146.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='corteizhoodie.webp',
-             ),      
-                    Producto(
-                 marca='CORTEIZ',
-                 nombre='CORTEIZ Tshirt Black',
-                 talle='S',
-                 precio=120.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='corteiztshirt2.webp',
-             ),            
-                    Producto(
-                 marca='CORTEIZ',
-                 nombre='CORTEIZ Pants Black',
-                 talle='XL',
-                 precio=348.00,
-                 precio_anterior=None,
-                 en_oferta=False,
-                 imagen='corteizpants.webp',
-             ),           
+                marca='SP5DER',
+                nombre='SP5DER Hoodie Black',
+                talle='L',
+                precio=422.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='sphoodie4.webp',
+            ),
+            Producto(
+                marca='CORTEIZ',
+                nombre='CORTEIZ Hoodie Black',
+                talle='M',
+                precio=466.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='corteizhoodie.webp',
+            ),
+            Producto(
+                marca='CORTEIZ',
+                nombre='CORTEIZ Tshirt Black',
+                talle='S',
+                precio=146.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='corteizhoodie.webp',
+            ),
+            Producto(
+                marca='CORTEIZ',
+                nombre='CORTEIZ Tshirt Black',
+                talle='S',
+                precio=120.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='corteiztshirt2.webp',
+            ),
+            Producto(
+                marca='CORTEIZ',
+                nombre='CORTEIZ Pants Black',
+                talle='XL',
+                precio=348.00,
+                precio_anterior=None,
+                en_oferta=False,
+                imagen='corteizpants.webp',
+            ),
         ]
         db.session.add_all(productos_ejemplo)
         db.session.commit()
     else:
-        # Actualiza productos existentes que tengan nombres viejos o vacíos
         Producto.query.filter(
             (Producto.imagen.is_(None))
             | (Producto.imagen == '')
             | (Producto.imagen.like('%images%'))
+            | (Producto.imagen == 'shorts1.jpg')
         ).update({Producto.imagen: IMAGEN_POR_DEFECTO}, synchronize_session=False)
         db.session.commit()
 
@@ -243,6 +251,51 @@ def inicio():
     for p in productos:
         por_marca.setdefault(p.marca, []).append(p)
     return render_template('index.html', por_marca=por_marca)
+
+
+@app.route('/producto/<int:producto_id>')
+def detalle_producto(producto_id):
+    producto = Producto.query.get_or_404(producto_id)
+    talle_db = (producto.talle or '').upper()
+    return render_template(
+        'producto.html',
+        producto=producto,
+        talles=TALLES_LISTA,
+        talle_db=talle_db,
+    )
+
+
+@app.route('/carrito/agregar/<int:producto_id>', methods=['POST'])
+def agregar_al_carrito(producto_id):
+    producto = Producto.query.get_or_404(producto_id)
+    talle = request.form.get('talle') or producto.talle or 'Único'
+
+    carrito = session.get('carrito', [])
+    for item in carrito:
+        if item['id'] == producto.id and item['talle'] == talle:
+            item['cantidad'] += 1
+            break
+    else:
+        carrito.append({
+            'id': producto.id,
+            'nombre': producto.nombre,
+            'marca': producto.marca,
+            'talle': talle,
+            'precio': float(producto.precio),
+            'imagen': producto.imagen,
+            'cantidad': 1,
+        })
+
+    session['carrito'] = carrito
+    session.modified = True
+    return redirect(url_for('ver_carrito'))
+
+
+@app.route('/carrito')
+def ver_carrito():
+    carrito = session.get('carrito', [])
+    total = sum(item['precio'] * item['cantidad'] for item in carrito)
+    return render_template('carrito.html', carrito=carrito, total=total)
 
 
 if __name__ == '__main__':

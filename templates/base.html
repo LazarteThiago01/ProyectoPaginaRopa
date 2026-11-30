@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Tienda de Ropa{% endblock %}</title>
+    <title>{% block title %}{{ nombre_tienda|default('Burzaco Drops') }}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
@@ -21,10 +21,11 @@
 
     <header class="site-header">
         <nav class="main-nav-bar">
-            <a href="{{ url_for('inicio') }}" class="brand-logo">Tienda de Ropa</a>
+            <a href="{{ url_for('inicio') }}" class="brand-logo">{{ nombre_tienda|default('Burzaco Drops') }}</a>
             <ul class="nav-links">
                 <li><a href="{{ url_for('inicio') }}">Inicio</a></li>
-                <li><a href="#catalogo">Catálogo</a></li>
+                <li><a href="{{ url_for('inicio') }}#catalogo">Catálogo</a></li>
+                <li><a href="{{ url_for('ver_carrito') }}">Carrito ({{ session.get('carrito', [])|length }})</a></li>
                 <li><a href="#contacto">Contacto</a></li>
             </ul>
         </nav>
@@ -35,7 +36,7 @@
     </main>
 
     <footer id="contacto">
-        <p>&copy; 2026 Tienda de Ropa - Todos los derechos reservados</p>
+        <p>&copy; 2026 {{ nombre_tienda|default('Burzaco Drops') }} - Todos los derechos reservados</p>
     </footer>
 </body>
 </html>

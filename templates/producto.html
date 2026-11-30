@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ producto.nombre }} - {{ nombre_tienda|default('Burzaco Drops') }}{% endblock %}
+
+{% block content %}
+<div class="detalle-layout">
+    <div class="detalle-img-box">
+        {% if producto.imagen %}
+            <img src="{{ url_for('static', filename='img/' + producto.imagen) }}" alt="{{ producto.nombre }}">
+        {% endif %}
+    </div>
+
+    <div class="detalle-info">
+        <p class="detalle-marca">{{ producto.marca }}</p>
+        <h1 class="detalle-titulo">{{ producto.nombre }}</h1>
+
+        <div class="detalle-precios">
+            <span class="precio-actual">${{ "%.2f"|format(producto.precio) }}</span>
+            {% if producto.precio_anterior %}
+                <span class="precio-anterior">${{ "%.2f"|format(producto.precio_anterior) }}</span>
+            {% endif %}
+        </div>
+
+        <form action="{{ url_for('agregar_al_carrito', producto_id=producto.id) }}" method="POST">
+            <label class="talles-label">Size</label>
+            <div class="talles-grid">
+                {% for t in talles %}
+                    {% set disponible = (talle_db in ['', 'ÚNICO']) or (talle_db == t) or (talle_db in ['S', 'M', 'L', 'XL'] and t.startswith(talle_db)) %}
+                    <label class="talle-opcion {% if not disponible %}no-disponible{% endif %}">
+                        <input
+                            type="radio"
+                            name="talle"
+                            value="{{ t }}"
+                            {% if disponible %}checked{% endif %}
+                            {% if not disponible %}disabled{% endif %}
+                        >
+                        <span>{{ t }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-add-cart">Add to Cart</button>
+        </form>
+
+        <details class="acordeon-item" open>
+            <summary>Description</summary>
+            <p>Prenda streetwear de {{ producto.marca }}. Diseño limpio, calce cómodo y terminaciones cuidadas.</p>
+        </details>
+
+        <details class="acordeon-item">
+            <summary>Shipping</summary>
+            <p>Envíos preparados en el día con código de seguimiento una vez confirmada la compra.</p>
+        </details>
+    </div>
+</div>
+{% endblock %}

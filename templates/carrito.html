@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Carrito - {{ nombre_tienda|default('Burzaco Drops') }}{% endblock %}
+
+{% block content %}
+<section class="carrito-seccion">
+    <h1 class="detalle-titulo">Tu Carrito</h1>
+
+    {% if carrito %}
+        <div class="carrito-lista">
+            {% for item in carrito %}
+                <div class="carrito-item">
+                    <div>
+                        <strong>{{ item.nombre }}</strong>
+                        <p class="talle-prenda" style="text-align: left;">
+                            {{ item.marca }} · Talle: {{ item.talle }} · Cantidad: {{ item.cantidad }}
+                        </p>
+                    </div>
+                    <span class="precio-actual">${{ "%.2f"|format(item.precio * item.cantidad) }}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="carrito-total">
+            <strong>Total: ${{ "%.2f"|format(total) }}</strong>
+        </div>
+    {% else %}
+        <p class="sin-productos" style="margin: 20px 0;">Tu carrito está vacío por ahora.</p>
+    {% endif %}
+
+    <a href="{{ url_for('inicio') }}" class="btn-view-all">Seguir comprando</a>
+</section>
+{% endblock %}
