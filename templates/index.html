@@ -4,10 +4,10 @@
 
 {% block content %}
     {% for marca, prendas in por_marca.items() %}
-        <section class="bloque-marca">
+        <section id="marca-{{ marca|lower|replace(' ', '-') }}" class="bloque-marca">
             <div class="marca-header">
                 <h2>{{ marca }}</h2>
-                <a href="#marca-{{ marca|lower|replace(' ', '-') }}" class="btn-view-all">View<br>all</a>
+                <a href="#marca-{{ marca|lower|replace(' ', '-') }}" class="btn-view-all">View all</a>
             </div>
 
             <div class="fila-productos">
@@ -18,11 +18,14 @@
                                 <span class="etiqueta-sale">Sale</span>
                             {% endif %}
                             {% if prenda.imagen %}
-                                <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}">
+                                <img src="{{ url_for('static', filename='img/' + prenda.imagen) }}" alt="{{ prenda.nombre }}" loading="lazy">
                             {% endif %}
                         </div>
 
                         <h3 class="nombre-prenda">{{ prenda.nombre }}</h3>
+                        {% if prenda.talle %}
+                            <p class="talle-prenda">Talle {{ prenda.talle }}</p>
+                        {% endif %}
 
                         <div class="precios">
                             <span class="precio-actual">${{ "%.2f"|format(prenda.precio) }}</span>

@@ -217,7 +217,7 @@ def cargar_y_sincronizar_productos():
                  precio_anterior=None,
                  en_oferta=False,
                  imagen='corteizpants.webp',
-             ),            
+             ),           
         ]
         db.session.add_all(productos_ejemplo)
         db.session.commit()
