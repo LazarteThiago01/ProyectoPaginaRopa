@@ -22,16 +22,24 @@
         </div>
 
         <form action="{{ url_for('agregar_al_carrito', producto_id=producto.id) }}" method="POST">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <input type="hidden" name="talle_fallback" value="{{ talle_db or (talles[0] if talles else 'ÚNICO') }}">
+
             <label class="talles-label">Size</label>
             <div class="talles-grid">
+                {% set ns = namespace(marcado=false) %}
                 {% for t in talles %}
                     {% set disponible = (talle_db in ['', 'ÚNICO']) or (talle_db == t) or (talle_db in ['S', 'M', 'L', 'XL'] and t.startswith(talle_db)) %}
+                    {% set debe_marcar = disponible and not ns.marcado %}
+                    {% if debe_marcar %}
+                        {% set ns.marcado = true %}
+                    {% endif %}
                     <label class="talle-opcion {% if not disponible %}no-disponible{% endif %}">
                         <input
                             type="radio"
                             name="talle"
                             value="{{ t }}"
-                            {% if disponible %}checked{% endif %}
+                            {% if debe_marcar %}checked{% endif %}
                             {% if not disponible %}disabled{% endif %}
                         >
                         <span>{{ t }}</span>

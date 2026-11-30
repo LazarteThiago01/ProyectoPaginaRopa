@@ -6,7 +6,7 @@
     <title>{% block title %}{{ nombre_tienda|default('Burzaco Drops') }}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body>
+<body class="{% if abrir_carrito %}drawer-open-init{% endif %}">
     <div class="announcement-bar">
         <div class="announcement-track">
             <span>NEW COLLECTION AVAILABLE NOW</span>
@@ -25,7 +25,11 @@
             <ul class="nav-links">
                 <li><a href="{{ url_for('inicio') }}">Inicio</a></li>
                 <li><a href="{{ url_for('inicio') }}#catalogo">Catálogo</a></li>
-                <li><a href="{{ url_for('ver_carrito') }}">Carrito ({{ session.get('carrito', [])|length }})</a></li>
+                <li>
+                    <a href="{{ url_for('ver_carrito') }}" id="abrir-carrito-btn">
+                        Carrito ({{ total_unidades_carrito|default(0) }})
+                    </a>
+                </li>
                 <li><a href="#contacto">Contacto</a></li>
             </ul>
         </nav>
@@ -38,5 +42,167 @@
     <footer id="contacto">
         <p>&copy; 2026 {{ nombre_tienda|default('Burzaco Drops') }} - Todos los derechos reservados</p>
     </footer>
+
+    <!-- Overlay y panel lateral deslizable del carrito -->
+    <div class="cart-drawer-backdrop" id="cart-drawer-backdrop"></div>
+
+    <aside class="cart-drawer" id="cart-drawer" aria-label="Carrito lateral">
+        <div class="cart-drawer-header">
+            <h2 class="cart-drawer-title">Cart ({{ total_unidades_carrito|default(0) }})</h2>
+            <button type="button" class="cart-close-btn" id="cerrar-carrito-btn" aria-label="Cerrar carrito">&times;</button>
+        </div>
+
+        <div class="cart-shipping-box">
+            {% if subtotal_carrito|default(0) <= 0 %}
+                <p class="cart-shipping-text">
+                    Add <strong>$500.00</strong> to unlock <strong>Free Shipping</strong>
+                </p>
+            {% elif restante_envio_gratis|default(0) > 0 %}
+                <p class="cart-shipping-text">
+                    <strong>${{ "%.2f"|format(restante_envio_gratis) }}</strong> away from getting <strong>Free Shipping</strong>
+                </p>
+            {% else %}
+                <p class="cart-shipping-text">
+                    You unlocked <strong>Free Shipping</strong>
+                </p>
+            {% endif %}
+
+            <div class="cart-shipping-track-wrap">
+                <div class="cart-shipping-bar">
+                    <div class="cart-shipping-fill" style="width: {{ porcentaje_envio_gratis|default(0) }}%;"></div>
+                </div>
+                <div class="cart-shipping-truck-wrap">
+                    <span class="cart-shipping-truck" aria-hidden="true">🚚</span>
+                    <span class="cart-shipping-label">Free shipping</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="cart-drawer-body">
+            {% if carrito_drawer %}
+                {% for item in carrito_drawer %}
+                    {% set precio_unit = item.precio|float %}
+                    {% set cant = item.cantidad|int %}
+                    {% set subtotal_item = precio_unit * cant %}
+                    {% set precio_ant_unit = item.precio_anterior|float if item.precio_anterior else none %}
+                    {% set subtotal_ant = (precio_ant_unit * cant) if precio_ant_unit and precio_ant_unit > precio_unit else none %}
+                    {% set ahorro_item = (subtotal_ant - subtotal_item) if subtotal_ant else none %}
+
+                    <div class="cart-drawer-item">
+                        <div class="cart-item-img">
+                            <img
+                                src="{{ url_for('static', filename='img/' + (item.imagen or 'essShort.webp')) }}"
+                                alt="{{ item.nombre }}"
+                            >
+                        </div>
+
+                        <div class="cart-item-details">
+                            <div class="cart-item-top">
+                                <span class="cart-item-name">{{ item.nombre }}</span>
+                                <form action="{{ url_for('eliminar_del_carrito', producto_id=item.id) }}" method="POST" class="cart-inline-form">
+                                    <input type="hidden" name="talle" value="{{ item.talle }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="cart-trash-btn" title="Eliminar producto" aria-label="Eliminar producto">
+                                        🗑
+                                    </button>
+                                </form>
+                            </div>
+
+                            <p class="cart-item-size">{{ item.talle }}</p>
+
+                            <div class="cart-item-bottom">
+                                <div class="cart-qty-box">
+                                    <form action="{{ url_for('cambiar_cantidad_carrito', producto_id=item.id, accion='restar') }}" method="POST" class="cart-inline-form">
+                                        <input type="hidden" name="talle" value="{{ item.talle }}">
+                                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                                        <button type="submit" class="cart-qty-btn" aria-label="Restar cantidad">&minus;</button>
+                                    </form>
+
+                                    <span class="cart-qty-value">{{ cant }}</span>
+
+                                    <form action="{{ url_for('cambiar_cantidad_carrito', producto_id=item.id, accion='sumar') }}" method="POST" class="cart-inline-form">
+                                        <input type="hidden" name="talle" value="{{ item.talle }}">
+                                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                                        <button type="submit" class="cart-qty-btn" aria-label="Sumar cantidad">&#43;</button>
+                                    </form>
+                                </div>
+
+                                <div class="cart-item-prices">
+                                    <div class="cart-price-row">
+                                        {% if subtotal_ant %}
+                                            <span class="cart-price-old">${{ "%.2f"|format(subtotal_ant) }}</span>
+                                        {% endif %}
+                                        <span class="cart-price-now">${{ "%.2f"|format(subtotal_item) }}</span>
+                                    </div>
+                                    {% if ahorro_item and ahorro_item > 0 %}
+                                        <span class="cart-price-save">(Save ${{ "%.2f"|format(ahorro_item) }})</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="cart-empty-msg">Tu carrito está vacío por ahora.</p>
+            {% endif %}
+        </div>
+
+        <div class="cart-drawer-footer">
+            <div class="cart-subtotal-row">
+                <span class="cart-subtotal-label">Subtotal:</span>
+                <span class="cart-subtotal-value">${{ "%.2f"|format(subtotal_carrito|default(0)) }}</span>
+            </div>
+
+            <a href="{{ url_for('ver_carrito') }}" class="cart-checkout-btn">
+                🔒 CHECKOUT
+            </a>
+        </div>
+    </aside>
+
+    <script>
+        (function () {
+            const drawer = document.getElementById('cart-drawer');
+            const backdrop = document.getElementById('cart-drawer-backdrop');
+            const openBtn = document.getElementById('abrir-carrito-btn');
+            const closeBtn = document.getElementById('cerrar-carrito-btn');
+
+            if (!drawer || !backdrop) return;
+
+            function openDrawer() {
+                drawer.classList.add('is-open');
+                backdrop.classList.add('is-open');
+                document.body.classList.add('cart-no-scroll');
+            }
+
+            function closeDrawer() {
+                drawer.classList.remove('is-open');
+                backdrop.classList.remove('is-open');
+                document.body.classList.remove('cart-no-scroll');
+            }
+
+            if (openBtn) {
+                openBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openDrawer();
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeDrawer);
+            }
+
+            backdrop.addEventListener('click', closeDrawer);
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeDrawer();
+                }
+            });
+
+            if (document.body.classList.contains('drawer-open-init')) {
+                openDrawer();
+            }
+        })();
+    </script>
 </body>
 </html>

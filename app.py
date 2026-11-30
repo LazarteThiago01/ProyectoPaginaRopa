@@ -18,11 +18,31 @@ db.init_app(app)
 NOMBRE_TIENDA = 'Burzaco Drops'
 IMAGEN_POR_DEFECTO = 'essShort.webp'
 TALLES_LISTA = ['SMALL', 'MEDIUM', 'LARGE', 'XL']
+UMBRAL_ENVIO_GRATIS = 500.00
+
+
+def _calcular_resumen_carrito():
+    carrito = session.get('carrito', [])
+    total_unidades = sum(int(item.get('cantidad', 1)) for item in carrito)
+    subtotal = sum(float(item.get('precio', 0)) * int(item.get('cantidad', 1)) for item in carrito)
+    restante = max(0.0, UMBRAL_ENVIO_GRATIS - subtotal)
+    porcentaje = min(100, int((subtotal / UMBRAL_ENVIO_GRATIS) * 100)) if UMBRAL_ENVIO_GRATIS > 0 else 0
+    return carrito, total_unidades, subtotal, restante, porcentaje
 
 
 @app.context_processor
 def inyectar_tienda():
-    return {'nombre_tienda': NOMBRE_TIENDA}
+    carrito, total_unidades, subtotal, restante, porcentaje = _calcular_resumen_carrito()
+    abrir_carrito = bool(session.pop('abrir_carrito', False))
+    return {
+        'nombre_tienda': NOMBRE_TIENDA,
+        'carrito_drawer': carrito,
+        'total_unidades_carrito': total_unidades,
+        'subtotal_carrito': subtotal,
+        'restante_envio_gratis': restante,
+        'porcentaje_envio_gratis': porcentaje,
+        'abrir_carrito': abrir_carrito,
+    }
 
 
 def cargar_y_sincronizar_productos():
@@ -322,12 +342,18 @@ def detalle_producto(producto_id):
 @app.route('/carrito/agregar/<int:producto_id>', methods=['POST'])
 def agregar_al_carrito(producto_id):
     producto = Producto.query.get_or_404(producto_id)
-    talle = request.form.get('talle') or producto.talle or 'Único'
+    talle = (
+        request.form.get('talle')
+        or request.form.get('talle_fallback')
+        or producto.talle
+        or 'Único'
+    )
+    next_url = request.form.get('next') or url_for('detalle_producto', producto_id=producto.id)
 
     carrito = session.get('carrito', [])
     for item in carrito:
-        if item['id'] == producto.id and item['talle'] == talle:
-            item['cantidad'] += 1
+        if int(item['id']) == int(producto.id) and str(item['talle']) == str(talle):
+            item['cantidad'] = int(item.get('cantidad', 1)) + 1
             break
     else:
         carrito.append({
@@ -336,19 +362,63 @@ def agregar_al_carrito(producto_id):
             'marca': producto.marca,
             'talle': talle,
             'precio': float(producto.precio),
-            'imagen': producto.imagen,
+            'precio_anterior': float(producto.precio_anterior) if producto.precio_anterior else None,
+            'imagen': producto.imagen or IMAGEN_POR_DEFECTO,
             'cantidad': 1,
         })
 
     session['carrito'] = carrito
+    session['abrir_carrito'] = True
     session.modified = True
-    return redirect(url_for('ver_carrito'))
+    return redirect(next_url)
+
+
+@app.route('/carrito/cantidad/<int:producto_id>/<accion>', methods=['POST'])
+def cambiar_cantidad_carrito(producto_id, accion):
+    talle = request.form.get('talle', '')
+    next_url = request.form.get('next') or url_for('ver_carrito')
+    carrito = session.get('carrito', [])
+
+    nuevo_carrito = []
+    for item in carrito:
+        mismo_prod = int(item.get('id', 0)) == int(producto_id)
+        mismo_talle = str(item.get('talle', '')) == str(talle)
+        if mismo_prod and mismo_talle:
+            cant = int(item.get('cantidad', 1))
+            if accion == 'sumar':
+                item['cantidad'] = cant + 1
+                nuevo_carrito.append(item)
+            elif accion == 'restar':
+                if cant - 1 > 0:
+                    item['cantidad'] = cant - 1
+                    nuevo_carrito.append(item)
+        else:
+            nuevo_carrito.append(item)
+
+    session['carrito'] = nuevo_carrito
+    session['abrir_carrito'] = True
+    session.modified = True
+    return redirect(next_url)
+
+
+@app.route('/carrito/eliminar/<int:producto_id>', methods=['POST'])
+def eliminar_del_carrito(producto_id):
+    talle = request.form.get('talle', '')
+    next_url = request.form.get('next') or url_for('ver_carrito')
+    carrito = session.get('carrito', [])
+
+    session['carrito'] = [
+        item for item in carrito
+        if not (int(item['id']) == int(producto_id) and str(item['talle']) == str(talle))
+    ]
+    session.modified = True
+    return redirect(next_url)
 
 
 @app.route('/carrito')
 def ver_carrito():
     carrito = session.get('carrito', [])
-    total = sum(item['precio'] * item['cantidad'] for item in carrito)
+    total = sum(float(item['precio']) * int(item['cantidad']) for item in carrito)
     return render_template('carrito.html', carrito=carrito, total=total)
 
 
